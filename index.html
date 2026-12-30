@@ -728,6 +728,14 @@ header nav button,.concept h3,.petbox label,.shareBtns button,.end,#steps button
 #review .lines .longTitle,#songs .longTitle{display:block;height:auto;line-height:1.35;text-wrap:balance;font-size:15px;font-weight:400}
 #review .lines li>img,#songs li>div{flex:none}
 #download[aria-disabled=true]{pointer-events:none;opacity:.45}
+#sample{-webkit-touch-callout:default}
+#saveActions{display:flex;gap:10px}
+#saveActions .btn{padding-inline:6px;min-width:0;white-space:nowrap;gap:5px}
+#savePhoto{flex:1.25}
+#download{flex:1}
+#share #saveHint{color:var(--deep);margin-top:2px;text-wrap:balance}
+#share #shareGenerate{margin-bottom:0}
+#share:has(#saveHint:not([hidden])) #sample{max-height:min(55dvh,calc(93dvh - 275px))}
 dialog{overscroll-behavior:contain}
 html:has(dialog[open]){overflow:hidden}
 #pair,#myKey{font-family:ui-monospace,monospace}
@@ -764,9 +772,11 @@ html:has(dialog[open]){overflow:hidden}
  #share[open]{width:min(640px,94vw);display:grid;grid-template-columns:39% 1fr;grid-template-rows:auto 1fr auto auto;gap:6px 14px;align-items:center}
  #share .row{grid-area:1/2;margin:0}
  #sample{grid-area:1/1/5/2;max-height:calc(94dvh - 38px);min-width:0}
- #share #caption{grid-area:2/2;margin:0}
+ #share #shareNotes{grid-area:2/2}
+ #share #caption{margin:0}
  #share #shareGenerate{grid-area:3/2;margin:0 auto}
- #share #download{grid-area:4/2}
+ #share #saveActions{grid-area:4/2}
+ #share:has(#saveHint:not([hidden])) #sample{max-height:calc(94dvh - 38px)}
  #advance{padding-block:8px 10px}
 }
 
@@ -847,8 +857,13 @@ html:has(dialog[open]){overflow:hidden}
 <footer aria-hidden="true"><i></i> + × + <i></i></footer>
 </main>
 <dialog id="share" aria-labelledby="shareTitle"><div class="row"><h2 id="shareTitle">保存分享图</h2><button class="close" aria-label="关闭"><i data-icon="x"></i></button></div>
-<img id="sample" alt="我的分享图预览"><p id="caption" role="status"></p>
-<button id="shareGenerate" class="link">生成匹配码并加入图片</button><a id="download" class="btn primary" aria-disabled="true" download><i data-icon="save"></i>下载 PNG</a></dialog>
+<img id="sample" alt="我的分享图预览">
+<div id="shareNotes" role="status"><p id="caption"></p><p id="saveHint" hidden></p></div>
+<button id="shareGenerate" class="link">生成匹配码并加入图片</button>
+<div id="saveActions">
+ <button type="button" id="savePhoto" class="btn primary" aria-describedby="saveHint" hidden><i data-icon="sendImage"></i>保存到相册</button>
+ <a id="download" class="btn primary" aria-disabled="true" download><i data-icon="save"></i>下载 PNG</a>
+</div></dialog>
 <dialog id="editor" aria-label="编辑昵称"><div class="row"><h2>修改昵称</h2><button class="close" aria-label="关闭"><i data-icon="x"></i></button></div><form method="dialog" id="person"><input id="username" autocorrect="off" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="昵称" placeholder="1–16 个字符，仅限文字和数字" required maxlength="32"><p id="nickCount">1–16 个字符，仅限文字和数字</p><button class="btn primary">应用到结果页和分享图</button></form></dialog>
 <dialog id="resume" aria-labelledby="resumeHead"><div class="row"><h2 id="resumeHead">用匹配码恢复</h2><button class="close" aria-label="关闭"><i data-icon="x"></i></button></div>
 <p id="resumeHint"></p><form id="restoreForm"><textarea rows="3" id="myKey" autocapitalize="off" autocorrect="off" autocomplete="off" maxlength="1000" required placeholder="粘贴自己的匹配码，注意大小写" aria-label="我的匹配码" spellcheck="false"></textarea>
@@ -1288,6 +1303,7 @@ function resultArt(d,assets){
 ;
 const icons={history:'M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v6l3 2',recover:'M4 5h16v14H4zM7 9h10M7 14h2m3 0h5',edit:'M4 16L16 4l4 4L8 20H4ZM13 7l4 4',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
  info:'M12 2a10 10 0 1 0 .01 0M12 11v5M12 7v.2',rank:'M3 5h2M9 5h12M3 12h2M9 12h12M3 19h2M9 19h12',copy:'M9 9h12v12H9ZM15 5V3H3v12h2',
+ sendImage:'M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3',
  x:'M5 5l14 14M5 19L19 5',people:'M9 4a4 4 0 1 0 .01 0M2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 15q4 1 4 5'};
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="'+(i.dataset.icon==='rank'?'#ea354d':'currentColor')+'" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i.dataset.icon]+'"/></svg>');
 const $=id=>document.getElementById(id);
@@ -1604,10 +1620,46 @@ $('copyKey').onclick=async()=>{
  catch{const s=getSelection();s.removeAllRanges();s.selectAllChildren($('key'));$('toast').textContent='已选中匹配码，请手动复制'}
  $('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,2200);
 };
-let seq=0;
+let seq=0,photoFile=null;
+const appleTouch=/iPhone|iPad|iPod/i.test(navigator.userAgent)||
+ (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+function photoOptions(file=null,hint=''){
+ photoFile=file;
+ $('savePhoto').hidden=!file;
+ $('savePhoto').disabled=!file;
+ $('download').classList.toggle('primary',!file);
+ $('saveHint').textContent=hint;
+ $('saveHint').hidden=!hint;
+}
+function preparePhoto(blob,name){
+ if(!appleTouch)return;
+ try{
+  if(navigator.share&&navigator.canShare){
+   const file=new File([blob],name,{type:'image/png'});
+   if(navigator.canShare({files:[file]})){
+    photoOptions(file,'在分享菜单选「存储图像」，也可长按上图。');
+    return;
+   }
+  }
+ }catch{} // Some embedded browsers block file sharing.
+ photoOptions(null,'长按上图，选择「存储到照片」。');
+}
+$('savePhoto').onclick=async()=>{
+ if(!photoFile||$('savePhoto').disabled)return;
+ const file=photoFile;
+ $('savePhoto').disabled=true;
+ try{
+  // Share only the PNG, synchronously within this user gesture.
+  await navigator.share({files:[file]});
+ }catch(error){
+  if(file===photoFile&&error?.name!=='AbortError')
+   photoOptions(null,'无法打开分享菜单，请长按上图存储到照片。');
+ }finally{if(file===photoFile)$('savePhoto').disabled=false}
+};
 $('share').addEventListener('close',()=>{
  if($('share').open)return;
  seq++;
+ photoOptions();
  $('sample').removeAttribute('src');
  $('download').removeAttribute('href');
  if(downloadUrl)URL.revokeObjectURL(downloadUrl);
@@ -1621,6 +1673,7 @@ $('openShare').onclick=$('shareAgain').onclick=$('shareDuet').onclick=async()=>{
  $('shareGenerate').hidden=paired||!!data.key;
  $('shareGenerate').textContent=frozen?'重新生成匹配码并加入图片':'生成匹配码并加入图片';
  const current=++seq;
+ photoOptions();
  $('download').removeAttribute('href');$('download').setAttribute('aria-disabled','true');
  $('caption').textContent='正在生成分享图…';
  $('sample').removeAttribute('src');
@@ -1635,6 +1688,7 @@ $('openShare').onclick=$('shareAgain').onclick=$('shareDuet').onclick=async()=>{
   if(downloadUrl)URL.revokeObjectURL(downloadUrl);
   downloadUrl=URL.createObjectURL(blob);$('sample').src=downloadUrl;
   $('download').download=paired?'MoaBTI-friends.png':data.code+'.png';$('download').href=downloadUrl;$('download').removeAttribute('aria-disabled');
+  preparePhoto(blob,$('download').download);
   $('caption').textContent=paired?'双人图包含双方昵称和选歌，不含匹配码。':data.key?'图中含匹配码，朋友可据此恢复你的结果。':frozen?'资料有改动，本图不含旧匹配码。':'这张图不含匹配码。';
  }catch{if(current!==seq)return;$('caption').textContent='生成失败，请重新打开预览。';$('sample').removeAttribute('src')}
  finally{if(src&&!paired)URL.revokeObjectURL(src)}
